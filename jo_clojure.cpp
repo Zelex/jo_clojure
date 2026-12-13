@@ -6751,29 +6751,29 @@ int main(int argc, char **argv) {
 
     if(argc == 1) {
 		GetModuleFileNameA(GetModuleHandle(NULL), real_exe_path, MAX_PATH);
-		bool register_clj = !IsRegistered("CLJ") && (MessageBoxA(0, "Do you want to register .CLJ files with this program?", "JO_BASIC", MB_OKCANCEL) == 1);
-		if(register_clj) {
-			char tmp[128];
-			sprintf(tmp, "%s.reg", tmpnam(0));
-			FILE *fp = fopen(tmp, "w");
-			if (fp) {
-				char exe_path[MAX_PATH * 2] = {0};
-				for (int i = 0, j = 0; real_exe_path[i]; ++i, ++j) {
-					exe_path[j] = real_exe_path[i];
-					if (exe_path[j] == '\\') {
-						exe_path[++j] = '\\';
-					}
-				}
-				fprintf(fp, "Windows Registry Editor Version 5.00\n\n");
-				if (register_clj) {
-					fprintf(fp, "[HKEY_CLASSES_ROOT\\.clj]\n@=\"CLJ.Document\"\n\n");
-					fprintf(fp, "[HKEY_CLASSES_ROOT\\CLJ.Document\\shell\\open\\command]\n@=\"%s %%1\"\n\n", exe_path);
-				}
-				fclose(fp);
-				system(tmp);
-				remove(tmp);
-			}
-		}
+		// bool register_clj = !IsRegistered("CLJ") && (MessageBoxA(0, "Do you want to register .CLJ files with this program?", "JO_BASIC", MB_OKCANCEL) == 1);
+		// if(register_clj) {
+		// 	char tmp[128];
+		// 	sprintf(tmp, "%s.reg", tmpnam(0));
+		// 	FILE *fp = fopen(tmp, "w");
+		// 	if (fp) {
+		// 		char exe_path[MAX_PATH * 2] = {0};
+		// 		for (int i = 0, j = 0; real_exe_path[i]; ++i, ++j) {
+		// 			exe_path[j] = real_exe_path[i];
+		// 			if (exe_path[j] == '\\') {
+		// 				exe_path[++j] = '\\';
+		// 			}
+		// 		}
+		// 		fprintf(fp, "Windows Registry Editor Version 5.00\n\n");
+		// 		if (register_clj) {
+		// 			fprintf(fp, "[HKEY_CLASSES_ROOT\\.clj]\n@=\"CLJ.Document\"\n\n");
+		// 			fprintf(fp, "[HKEY_CLASSES_ROOT\\CLJ.Document\\shell\\open\\command]\n@=\"%s %%1\"\n\n", exe_path);
+		// 		}
+		// 		fclose(fp);
+		// 		system(tmp);
+		// 		remove(tmp);
+		// 	}
+		// }
 	}
 #endif
 
