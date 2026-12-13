@@ -1184,23 +1184,23 @@ static node_idx_t native_math_matrix_mul(env_ptr_t env, list_ptr_t args) {
 
     // Create result matrix
     matrix_ptr_t C_mat = new_matrix(Wb, Ha);
-    
+
     // Precompute get_node_float values for both matrices
     double* A_values = new double[Ha * Wa];
     double* B_values = new double[Hb * Wb];
-    
+
     for (int i = 0; i < Ha; i++) {
         for (int j = 0; j < Wa; j++) {
             A_values[i * Wa + j] = get_node_float(A_mat->get(j, i));
         }
     }
-    
+
     for (int i = 0; i < Hb; i++) {
         for (int j = 0; j < Wb; j++) {
             B_values[i * Wb + j] = get_node_float(B_mat->get(j, i));
         }
     }
-    
+
     // Perform matrix multiplication using precomputed values
     for (int i = 0; i < Ha; i++) {
         for (int j = 0; j < Wb; j++) {
@@ -1211,11 +1211,11 @@ static node_idx_t native_math_matrix_mul(env_ptr_t env, list_ptr_t args) {
             C_mat->set(j, i, new_node_float(sum));
         }
     }
-    
+
     // Free temporary memory
     delete[] A_values;
     delete[] B_values;
-    
+
     return new_node_matrix(C_mat);
 }
 
@@ -1377,7 +1377,7 @@ static node_idx_t native_math_matrix_set_row(env_ptr_t env, list_ptr_t args) {
 
     node_idx_t row_idx = *it++;
     node_t *row_node = get_node(row_idx);
-    
+
     matrix_ptr_t ret = A->clone();
     if (row_node->is_vector()) { // fast path
         vector_ptr_t row = row_node->as_vector();
@@ -1420,9 +1420,9 @@ static node_idx_t native_math_matrix_set_col(env_ptr_t env, list_ptr_t args) {
 
     node_idx_t col_idx = *it++;
     node_t *col_node = get_node(col_idx);
-    
+
     matrix_ptr_t ret = A->clone(); // Clone the matrix first
-    
+
     if (col_node->is_vector()) { // fast path
         vector_ptr_t col = col_node->as_vector();
         if(col->size() != ret->height) {
@@ -1447,7 +1447,7 @@ static node_idx_t native_math_matrix_set_col(env_ptr_t env, list_ptr_t args) {
             ret->set(col_num, y, val); // Use set directly on the cloned matrix
         }
     }
-    
+
     return new_node_matrix(ret);
 }
 
@@ -1801,7 +1801,7 @@ static node_idx_t native_math_matrix_transpose(env_ptr_t env, list_ptr_t args) {
         for(int i = 0; i < W; ++i) { // Loop original cols 0..W-1 (col_a = i)
             // V[col=row_a, row=col_a] = A[col=col_a, row=row_a]
             // V->set(col=j, row=i, A->get(col=i, row=j))
-            V->set(j, i, A->get(i, j)); 
+            V->set(j, i, A->get(i, j));
         }
     }
     return new_node_matrix(V);
@@ -1819,11 +1819,11 @@ static node_idx_t native_math_matrix_trace(env_ptr_t env, list_ptr_t args) {
     matrix_ptr_t A_mat = A->as_matrix();
     double trace = 0.0;
     int min_dim = A_mat->width < A_mat->height ? A_mat->width : A_mat->height;
-    
+
     for (int i = 0; i < min_dim; i++) {
         trace += get_node_float(A_mat->get(i, i));
     }
-    
+
     return new_node_float(trace);
 }
 
@@ -1831,14 +1831,14 @@ static node_idx_t native_math_matrix_trace(env_ptr_t env, list_ptr_t args) {
 static node_idx_t native_math_matrix_identity(env_ptr_t env, list_ptr_t args) {
     list_t::iterator it(args);
     int n = get_node_int(*it++);
-    
+
     if (n <= 0) {
         warnf("matrix_identity: size must be positive\n");
         return NIL_NODE;
     }
-    
+
     matrix_ptr_t res = new_matrix(n, n);
-    
+
     for (int i = 0; i < n; i++) {
         for (int j = 0; j < n; j++) {
             if (i == j) {
@@ -1848,7 +1848,7 @@ static node_idx_t native_math_matrix_identity(env_ptr_t env, list_ptr_t args) {
             }
         }
     }
-    
+
     return new_node_matrix(res);
 }
 
@@ -1857,24 +1857,24 @@ static node_idx_t native_math_matrix_zeros(env_ptr_t env, list_ptr_t args) {
     list_t::iterator it(args);
     int rows = get_node_int(*it++);
     int cols = rows;
-    
+
     if (it) {
         cols = get_node_int(*it++);
     }
-    
+
     if (rows <= 0 || cols <= 0) {
         warnf("matrix_zeros: dimensions must be positive\n");
         return NIL_NODE;
     }
-    
+
     matrix_ptr_t res = new_matrix(cols, rows);
-    
+
     for (int i = 0; i < cols; i++) {
         for (int j = 0; j < rows; j++) {
             res->set(i, j, ZERO_NODE);
         }
     }
-    
+
     return new_node_matrix(res);
 }
 
@@ -1883,33 +1883,33 @@ static node_idx_t native_math_matrix_ones(env_ptr_t env, list_ptr_t args) {
     list_t::iterator it(args);
     int rows = get_node_int(*it++);
     int cols = rows;
-    
+
     if (it) {
         cols = get_node_int(*it++);
     }
-    
+
     if (rows <= 0 || cols <= 0) {
         warnf("matrix_ones: dimensions must be positive\n");
         return NIL_NODE;
     }
-    
+
     matrix_ptr_t res = new_matrix(cols, rows);
-    
+
     for (int i = 0; i < cols; i++) {
         for (int j = 0; j < rows; j++) {
             res->set(i, j, ONE_NODE);
         }
     }
-    
+
     return new_node_matrix(res);
 }
 
-static node_idx_t native_boolean(env_ptr_t env, list_ptr_t args) { 
-    return get_node_bool(args->first_value()) ? TRUE_NODE : FALSE_NODE; 
+static node_idx_t native_boolean(env_ptr_t env, list_ptr_t args) {
+    return get_node_bool(args->first_value()) ? TRUE_NODE : FALSE_NODE;
 }
 
-static node_idx_t native_is_boolean(env_ptr_t env, list_ptr_t args) { 
-    return get_node_type(args->first_value()) == NODE_BOOL ? TRUE_NODE : FALSE_NODE; 
+static node_idx_t native_is_boolean(env_ptr_t env, list_ptr_t args) {
+    return get_node_type(args->first_value()) == NODE_BOOL ? TRUE_NODE : FALSE_NODE;
 }
 
 // byte
@@ -2017,10 +2017,10 @@ static node_idx_t native_math_matrix_scale(env_ptr_t env, list_ptr_t args) {
         return NIL_NODE;
     }
     double scalar = get_node_float(scalar_idx);
-    
+
     matrix_ptr_t A_mat = A->as_matrix();
     matrix_ptr_t res = new_matrix(A_mat->width, A_mat->height);
-    
+
     for (size_t j = 0; j < A_mat->height; j++) {
         for (size_t i = 0; i < A_mat->width; i++) {
             res->set(i, j, new_node_float(get_node_float(A_mat->get(i, j)) * scalar));
@@ -2034,26 +2034,26 @@ static node_idx_t native_math_matrix_get_row(env_ptr_t env, list_ptr_t args) {
     list_t::iterator it(args);
     node_idx_t A_idx = *it++;
     int row = get_node_int(*it++);
-    
+
     node_t *A = get_node(A_idx);
     if (!A->is_matrix()) {
         warnf("matrix_get_row: first argument must be a matrix\n");
         return NIL_NODE;
     }
-    
+
     matrix_ptr_t A_mat = A->as_matrix();
-    
+
     if (row < 0 || row >= A_mat->height) {
         warnf("matrix_get_row: row index out of bounds\n");
         return NIL_NODE;
     }
-    
+
     vector_ptr_t res = new_vector();
-    
+
     for (int i = 0; i < A_mat->width; i++) {
         res->push_back_inplace(A_mat->get(i, row));
     }
-    
+
     return new_node_vector(res);
 }
 
@@ -2062,26 +2062,26 @@ static node_idx_t native_math_matrix_get_col(env_ptr_t env, list_ptr_t args) {
     list_t::iterator it(args);
     node_idx_t A_idx = *it++;
     int col = get_node_int(*it++);
-    
+
     node_t *A = get_node(A_idx);
     if (!A->is_matrix()) {
         warnf("matrix_get_col: first argument must be a matrix\n");
         return NIL_NODE;
     }
-    
+
     matrix_ptr_t A_mat = A->as_matrix();
-    
+
     if (col < 0 || col >= A_mat->width) {
         warnf("matrix_get_col: column index out of bounds\n");
         return NIL_NODE;
     }
-    
+
     vector_ptr_t res = new_vector();
-    
+
     for (int i = 0; i < A_mat->height; i++) {
         res->push_back_inplace(A_mat->get(col, i));
     }
-    
+
     return new_node_vector(res);
 }
 
@@ -2091,27 +2091,27 @@ static double compute_determinant_recursive(matrix_ptr_t mat, int n) {
     if (n == 1) {
         return get_node_float(mat->get(0, 0));
     }
-    
+
     if (n == 2) {
-        return get_node_float(mat->get(0, 0)) * get_node_float(mat->get(1, 1)) - 
+        return get_node_float(mat->get(0, 0)) * get_node_float(mat->get(1, 1)) -
                get_node_float(mat->get(0, 1)) * get_node_float(mat->get(1, 0));
     }
-    
+
     if (n == 3) {
-        return get_node_float(mat->get(0, 0)) * (get_node_float(mat->get(1, 1)) * get_node_float(mat->get(2, 2)) - 
+        return get_node_float(mat->get(0, 0)) * (get_node_float(mat->get(1, 1)) * get_node_float(mat->get(2, 2)) -
                                                get_node_float(mat->get(1, 2)) * get_node_float(mat->get(2, 1))) -
-               get_node_float(mat->get(0, 1)) * (get_node_float(mat->get(1, 0)) * get_node_float(mat->get(2, 2)) - 
+               get_node_float(mat->get(0, 1)) * (get_node_float(mat->get(1, 0)) * get_node_float(mat->get(2, 2)) -
                                                get_node_float(mat->get(1, 2)) * get_node_float(mat->get(2, 0))) +
-               get_node_float(mat->get(0, 2)) * (get_node_float(mat->get(1, 0)) * get_node_float(mat->get(2, 1)) - 
+               get_node_float(mat->get(0, 2)) * (get_node_float(mat->get(1, 0)) * get_node_float(mat->get(2, 1)) -
                                                get_node_float(mat->get(1, 1)) * get_node_float(mat->get(2, 0)));
     }
-    
+
     // For larger matrices, use cofactor expansion along the first row
     double det = 0.0;
-    
+
     // Create a submatrix for cofactor calculation
     matrix_ptr_t submatrix = new_matrix(n-1, n-1);
-    
+
     for (int j = 0; j < n; j++) {
         // Fill the submatrix by removing the first row and column j
         for (int row = 1; row < n; row++) {
@@ -2123,15 +2123,15 @@ static double compute_determinant_recursive(matrix_ptr_t mat, int n) {
                 }
             }
         }
-        
+
         // Calculate cofactor
         double cofactor = compute_determinant_recursive(submatrix, n-1);
-        
+
         // Add to determinant (alternating signs)
         int sign = (j % 2 == 0) ? 1 : -1;
         det += sign * get_node_float(mat->get(j, 0)) * cofactor;
     }
-    
+
     return det;
 }
 
@@ -2142,28 +2142,28 @@ static double compute_4x4_determinant(matrix_ptr_t mat) {
     double b = get_node_float(mat->get(1, 0));
     double c = get_node_float(mat->get(2, 0));
     double d = get_node_float(mat->get(3, 0));
-    
+
     double e = get_node_float(mat->get(0, 1));
     double f = get_node_float(mat->get(1, 1));
     double g = get_node_float(mat->get(2, 1));
     double h = get_node_float(mat->get(3, 1));
-    
+
     double i = get_node_float(mat->get(0, 2));
     double j = get_node_float(mat->get(1, 2));
     double k = get_node_float(mat->get(2, 2));
     double l = get_node_float(mat->get(3, 2));
-    
+
     double m = get_node_float(mat->get(0, 3));
     double n = get_node_float(mat->get(1, 3));
     double o = get_node_float(mat->get(2, 3));
     double p = get_node_float(mat->get(3, 3));
-    
+
     // Calculate determinants of all 3x3 submatrices for the cofactor expansion
     double det1 = f * (k * p - l * o) - g * (j * p - l * n) + h * (j * o - k * n);
     double det2 = e * (k * p - l * o) - g * (i * p - l * m) + h * (i * o - k * m);
     double det3 = e * (j * p - l * n) - f * (i * p - l * m) + h * (i * n - j * m);
     double det4 = e * (j * o - k * n) - f * (i * o - k * m) + g * (i * n - j * m);
-    
+
     // Combine with cofactors to get the final determinant
     return a * det1 - b * det2 + c * det3 - d * det4;
 }
@@ -2172,40 +2172,40 @@ static double compute_4x4_determinant(matrix_ptr_t mat) {
 static node_idx_t native_math_matrix_det(env_ptr_t env, list_ptr_t args) {
     list_t::iterator it(args);
     node_idx_t A_idx = *it++;
-    
+
     node_t *A = get_node(A_idx);
     if (!A->is_matrix()) {
         warnf("matrix_det: argument must be a matrix\n");
         return NIL_NODE;
     }
-    
+
     matrix_ptr_t A_mat = A->as_matrix();
-    
+
     if (A_mat->width != A_mat->height) {
         warnf("matrix_det: matrix must be square\n");
         return NIL_NODE;
     }
-    
+
     int n = A_mat->width;
-    
+
     // Handle special case for empty matrix
     if (n == 0) {
         return ONE_NODE;  // Determinant of empty matrix is 1 by convention
     }
-    
+
     // For small matrices (1x1, 2x2, 3x3, 4x4), compute directly for efficiency
     if (n == 1) {
         return new_node_float(get_node_float(A_mat->get(0, 0)));
     } else if (n == 2) {
-        double det = get_node_float(A_mat->get(0, 0)) * get_node_float(A_mat->get(1, 1)) - 
+        double det = get_node_float(A_mat->get(0, 0)) * get_node_float(A_mat->get(1, 1)) -
                      get_node_float(A_mat->get(0, 1)) * get_node_float(A_mat->get(1, 0));
         return new_node_float(det);
     } else if (n == 3) {
-        double det = get_node_float(A_mat->get(0, 0)) * (get_node_float(A_mat->get(1, 1)) * get_node_float(A_mat->get(2, 2)) - 
+        double det = get_node_float(A_mat->get(0, 0)) * (get_node_float(A_mat->get(1, 1)) * get_node_float(A_mat->get(2, 2)) -
                                                        get_node_float(A_mat->get(1, 2)) * get_node_float(A_mat->get(2, 1))) -
-                     get_node_float(A_mat->get(0, 1)) * (get_node_float(A_mat->get(1, 0)) * get_node_float(A_mat->get(2, 2)) - 
+                     get_node_float(A_mat->get(0, 1)) * (get_node_float(A_mat->get(1, 0)) * get_node_float(A_mat->get(2, 2)) -
                                                        get_node_float(A_mat->get(1, 2)) * get_node_float(A_mat->get(2, 0))) +
-                     get_node_float(A_mat->get(0, 2)) * (get_node_float(A_mat->get(1, 0)) * get_node_float(A_mat->get(2, 1)) - 
+                     get_node_float(A_mat->get(0, 2)) * (get_node_float(A_mat->get(1, 0)) * get_node_float(A_mat->get(2, 1)) -
                                                        get_node_float(A_mat->get(1, 1)) * get_node_float(A_mat->get(2, 0)));
         return new_node_float(det);
     } else if (n == 4) {
@@ -2249,16 +2249,16 @@ static node_idx_t native_math_matrix_hadamard(env_ptr_t env, list_ptr_t args) {
 static node_idx_t native_math_matrix_sum_cols(env_ptr_t env, list_ptr_t args) {
     list_t::iterator it(args);
     node_idx_t A_idx = *it++;
-    
+
     node_t *A = get_node(A_idx);
     if (!A->is_matrix()) {
         warnf("matrix_sum_cols: argument must be a matrix\\n");
         return NIL_NODE;
     }
-    
+
     matrix_ptr_t A_mat = A->as_matrix();
     matrix_ptr_t res = new_matrix(A_mat->width, 1); // Result is width x 1
-    
+
     for (int i = 0; i < A_mat->width; i++) { // Iterate through columns
         double col_sum = 0.0;
         for (int j = 0; j < A_mat->height; j++) { // Iterate through rows
@@ -2266,7 +2266,7 @@ static node_idx_t native_math_matrix_sum_cols(env_ptr_t env, list_ptr_t args) {
         }
         res->set(i, 0, new_node_float(col_sum));
     }
-    
+
     return new_node_matrix(res);
 }
 
@@ -2279,17 +2279,17 @@ static node_idx_t native_math_matrix_sum_cols(env_ptr_t env, list_ptr_t args) {
 static node_idx_t native_math_matrix_sum_rows(env_ptr_t env, list_ptr_t args) {
     list_t::iterator it(args);
     node_idx_t A_idx = *it++;
-    
+
     node_t *A = get_node(A_idx);
     if (!A->is_matrix()) {
         warnf("matrix_sum_rows: argument must be a matrix\n");
         return NIL_NODE;
     }
-    
+
     matrix_ptr_t A_mat = A->as_matrix(); // Input (W=out_features, H=batch)
     // Result (W=out_features, H=1)
-    matrix_ptr_t res = new_matrix(A_mat->width, 1); 
-    
+    matrix_ptr_t res = new_matrix(A_mat->width, 1);
+
     for (int i = 0; i < A_mat->width; i++) { // Iterate through columns (output features)
         double row_sum = 0.0;
         for (int j = 0; j < A_mat->height; j++) { // Iterate through rows (batch)
@@ -2297,7 +2297,7 @@ static node_idx_t native_math_matrix_sum_rows(env_ptr_t env, list_ptr_t args) {
         }
         res->set(i, 0, new_node_float(row_sum)); // Set element res[i, 0]
     }
-    
+
     return new_node_matrix(res);
 }
 
@@ -2305,23 +2305,23 @@ static node_idx_t native_math_matrix_sum_rows(env_ptr_t env, list_ptr_t args) {
 static node_idx_t native_math_matrix_norm_frobenius(env_ptr_t env, list_ptr_t args) {
     list_t::iterator it(args);
     node_idx_t A_idx = *it++;
-    
+
     node_t *A = get_node(A_idx);
     if (!A->is_matrix()) {
         warnf("matrix_norm_frobenius: argument must be a matrix\n");
         return NIL_NODE;
     }
-    
+
     matrix_ptr_t A_mat = A->as_matrix();
     double sum = 0.0;
-    
+
     for (int j = 0; j < A_mat->height; j++) {
         for (int i = 0; i < A_mat->width; i++) {
             double val = get_node_float(A_mat->get(i, j));
             sum += val * val;
         }
     }
-    
+
     return new_node_float(jo_math_sqrt(sum));
 }
 
@@ -2329,17 +2329,17 @@ static node_idx_t native_math_matrix_norm_frobenius(env_ptr_t env, list_ptr_t ar
 static node_idx_t native_math_matrix_rotation_2d(env_ptr_t env, list_ptr_t args) {
     list_t::iterator it(args);
     double angle = get_node_float(*it++);
-    
+
     double cos_angle = cos(angle);
     double sin_angle = sin(angle);
-    
+
     matrix_ptr_t res = new_matrix(2, 2);
-    
+
     res->set(0, 0, new_node_float(cos_angle));
     res->set(0, 1, new_node_float(-sin_angle));
     res->set(1, 0, new_node_float(sin_angle));
     res->set(1, 1, new_node_float(cos_angle));
-    
+
     return new_node_matrix(res);
 }
 
@@ -2349,23 +2349,23 @@ static node_idx_t native_math_matrix_reshape(env_ptr_t env, list_ptr_t args) {
     node_idx_t A_idx = *it++;
     int new_rows = get_node_int(*it++);
     int new_cols = get_node_int(*it++);
-    
+
     node_t *A = get_node(A_idx);
     if (!A->is_matrix()) {
         warnf("matrix_reshape: first argument must be a matrix\n");
         return NIL_NODE;
     }
-    
+
     matrix_ptr_t A_mat = A->as_matrix();
-    
+
     // Check if the total number of elements is preserved
     if (A_mat->width * A_mat->height != new_rows * new_cols) {
         warnf("matrix_reshape: new dimensions must preserve the total number of elements\n");
         return NIL_NODE;
     }
-    
+
     matrix_ptr_t res = new_matrix(new_cols, new_rows);
-    
+
     int old_idx = 0;
     for (int j = 0; j < A_mat->height; j++) {
         for (int i = 0; i < A_mat->width; i++) {
@@ -2375,7 +2375,7 @@ static node_idx_t native_math_matrix_reshape(env_ptr_t env, list_ptr_t args) {
             old_idx++;
         }
     }
-    
+
     return new_node_matrix(res);
 }
 
@@ -2384,23 +2384,23 @@ static node_idx_t native_math_matrix_power(env_ptr_t env, list_ptr_t args) {
     list_t::iterator it(args);
     node_idx_t A_idx = *it++;
     int power = get_node_int(*it++);
-    
+
     node_t *A = get_node(A_idx);
     if (!A->is_matrix()) {
         warnf("matrix_power: first argument must be a matrix\n");
         return NIL_NODE;
     }
-    
+
     matrix_ptr_t A_mat = A->as_matrix();
-    
+
     // Check if matrix is square
     if (A_mat->width != A_mat->height) {
         warnf("matrix_power: matrix must be square\n");
         return NIL_NODE;
     }
-    
+
     int n = A_mat->width;
-    
+
     // Handle special cases
     if (power == 0) {
         // Return identity matrix
@@ -2416,17 +2416,17 @@ static node_idx_t native_math_matrix_power(env_ptr_t env, list_ptr_t args) {
         }
         return new_node_matrix(res);
     }
-    
+
     if (power == 1) {
         // Return the matrix itself
         return new_node_matrix(A_mat->clone());
     }
-    
+
     if (power < 0) {
         warnf("matrix_power: negative powers not implemented (requires matrix inverse)\n");
         return NIL_NODE;
     }
-    
+
     // For powers > 1, compute using repeated multiplication
     // Start with the identity matrix
     matrix_ptr_t result = new_matrix(n, n);
@@ -2439,9 +2439,9 @@ static node_idx_t native_math_matrix_power(env_ptr_t env, list_ptr_t args) {
             }
         }
     }
-    
+
     matrix_ptr_t base = A_mat->clone();
-    
+
     // Binary exponentiation for efficiency
     while (power > 0) {
         if (power & 1) {
@@ -2458,7 +2458,7 @@ static node_idx_t native_math_matrix_power(env_ptr_t env, list_ptr_t args) {
             }
             result = temp;
         }
-        
+
         // Square the base
         matrix_ptr_t temp = new_matrix(n, n);
         for (int i = 0; i < n; i++) {
@@ -2471,10 +2471,10 @@ static node_idx_t native_math_matrix_power(env_ptr_t env, list_ptr_t args) {
             }
         }
         base = temp;
-        
+
         power >>= 1;
     }
-    
+
     return new_node_matrix(result);
 }
 
@@ -2483,43 +2483,43 @@ static node_idx_t native_math_matrix_perspective(env_ptr_t env, list_ptr_t args)
     list_t::iterator it(args);
     double fov = get_node_float(*it++);        // Field of view in radians
     double aspect = get_node_float(*it++);     // Aspect ratio (width/height)
-    double near = get_node_float(*it++);       // Near clipping plane
-    double far = get_node_float(*it++);        // Far clipping plane
-    
-    if (near <= 0 || far <= 0 || near >= far) {
+    double _near = get_node_float(*it++);       // Near clipping plane
+    double _far = get_node_float(*it++);        // Far clipping plane
+
+    if (_near <= 0 || _far <= 0 || _near >= _far) {
         warnf("matrix_perspective: near and far must be positive and near < far\n");
         return NIL_NODE;
     }
-    
+
     double tanHalfFov = tan(fov / 2);
     double f = 1.0 / tanHalfFov;
-    
+
     matrix_ptr_t res = new_matrix(4, 4);
-    
+
     // First row
     res->set(0, 0, new_node_float(f / aspect));
     res->set(1, 0, ZERO_NODE);
     res->set(2, 0, ZERO_NODE);
     res->set(3, 0, ZERO_NODE);
-    
+
     // Second row
     res->set(0, 1, ZERO_NODE);
     res->set(1, 1, new_node_float(f));
     res->set(2, 1, ZERO_NODE);
     res->set(3, 1, ZERO_NODE);
-    
+
     // Third row
     res->set(0, 2, ZERO_NODE);
     res->set(1, 2, ZERO_NODE);
-    res->set(2, 2, new_node_float((far + near) / (near - far)));
-    res->set(3, 2, new_node_float((2 * far * near) / (near - far)));
-    
+    res->set(2, 2, new_node_float((_far + _near) / (_near - _far)));
+    res->set(3, 2, new_node_float((2 * _far * _near) / (_near - _far)));
+
     // Fourth row
     res->set(0, 3, ZERO_NODE);
     res->set(1, 3, ZERO_NODE);
     res->set(2, 3, new_node_float(-1));
     res->set(3, 3, ZERO_NODE);
-    
+
     return new_node_matrix(res);
 }
 
@@ -2530,40 +2530,40 @@ static node_idx_t native_math_matrix_orthographic(env_ptr_t env, list_ptr_t args
     double right = get_node_float(*it++);
     double bottom = get_node_float(*it++);
     double top = get_node_float(*it++);
-    double near = get_node_float(*it++);
-    double far = get_node_float(*it++);
-    
-    if (left == right || bottom == top || near == far) {
+    double _near = get_node_float(*it++);
+    double _far = get_node_float(*it++);
+
+    if (left == right || bottom == top || _near == _far) {
         warnf("matrix_orthographic: degenerate projection\n");
         return NIL_NODE;
     }
-    
+
     matrix_ptr_t res = new_matrix(4, 4);
-    
+
     // First row
     res->set(0, 0, new_node_float(2.0 / (right - left)));
     res->set(1, 0, ZERO_NODE);
     res->set(2, 0, ZERO_NODE);
     res->set(3, 0, new_node_float(-(right + left) / (right - left)));
-    
+
     // Second row
     res->set(0, 1, ZERO_NODE);
     res->set(1, 1, new_node_float(2.0 / (top - bottom)));
     res->set(2, 1, ZERO_NODE);
     res->set(3, 1, new_node_float(-(top + bottom) / (top - bottom)));
-    
+
     // Third row
     res->set(0, 2, ZERO_NODE);
     res->set(1, 2, ZERO_NODE);
-    res->set(2, 2, new_node_float(-2.0 / (far - near)));
-    res->set(3, 2, new_node_float(-(far + near) / (far - near)));
-    
+    res->set(2, 2, new_node_float(-2.0 / (_far - _near)));
+    res->set(3, 2, new_node_float(-(_far + _near) / (_far - _near)));
+
     // Fourth row
     res->set(0, 3, ZERO_NODE);
     res->set(1, 3, ZERO_NODE);
     res->set(2, 3, ZERO_NODE);
     res->set(3, 3, ONE_NODE);
-    
+
     return new_node_matrix(res);
 }
 
@@ -2581,12 +2581,12 @@ static node_idx_t native_math_matrix_set(env_ptr_t env, list_ptr_t args) {
     int row = get_node_int(*it++);
     int col = get_node_int(*it++);
     node_idx_t value_idx = *it++;
-    
+
     matrix_ptr_t ret = A->clone(); // Clone the matrix first
-    
+
     // Set the value at the specified position
     ret->set(row, col, value_idx);
-    
+
     return new_node_matrix(ret);
 }
 
@@ -2603,15 +2603,15 @@ static node_idx_t native_math_matrix_get(env_ptr_t env, list_ptr_t args) {
 
     int row = get_node_int(*it++);
     int col = get_node_int(*it++);
-    
+
     // Check bounds and return default value (0) for out-of-bounds access
     // This prevents errors in neural network operations
     if (row < 0 || row >= A->height || col < 0 || col >= A->width) {
-        warnf("matrix/get: indices out of bounds: row=%d, col=%d, matrix is %dx%d\n", 
+        warnf("matrix/get: indices out of bounds: row=%d, col=%d, matrix is %dx%d\n",
              row, col, A->height, A->width);
         return ZERO_NODE; // Return 0 instead of NIL for out-of-bounds
     }
-    
+
     // Get the value at the specified position
     return A->get(row, col);
 }
@@ -2629,15 +2629,15 @@ static node_idx_t native_math_matrix_get_safe(env_ptr_t env, list_ptr_t args) {
 
     int row = get_node_int(*it++);
     int col = get_node_int(*it++);
-    
+
     // Get default value (optional argument)
     node_idx_t default_value = it ? *it++ : ZERO_NODE;
-    
+
     // Check bounds and return default value for out-of-bounds access
     if (row < 0 || row >= A->height || col < 0 || col >= A->width) {
         return default_value;
     }
-    
+
     // Get the value at the specified position
     return A->get(row, col);
 }
@@ -2832,7 +2832,7 @@ void jo_clojure_math_init(env_ptr_t env) {
     env->set("Math/NaN", new_node_float(NAN, NODE_FLAG_PRERESOLVE));
     env->set("Math/Infinity", new_node_float(INFINITY, NODE_FLAG_PRERESOLVE));
     env->set("Math/NegativeInfinity", new_node_float(-INFINITY, NODE_FLAG_PRERESOLVE));
-    
+
 
     // These are the same in this clojure...
     env->set("unchecked-add", new_node_native_function("unchecked-add", &native_add, false, NODE_FLAG_PRERESOLVE));

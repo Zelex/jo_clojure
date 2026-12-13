@@ -9,6 +9,7 @@
 #include <math.h>
 #include <atomic>
 #include <thread>
+#include <vector>
 
 //#define WITH_TELEMETRY
 #ifdef WITH_TELEMETRY
@@ -148,7 +149,7 @@ enum {
 	NODE_FLAG_AUTO_DEREF   = 1<<6,
 	NODE_FLAG_FOREVER	   = 1<<7, // never release this node
 	NODE_FLAG_GARBAGE	   = 1<<8, // this node is garbage
-	NODE_FLAG_CHAR		   = 1<<9, // char	
+	NODE_FLAG_CHAR		   = 1<<9, // char
 	NODE_FLAG_VARARGS      = 1<<10, // function has varargs
 };
 
@@ -274,7 +275,7 @@ struct transaction_t {
 		tx.new_val = new_val;
 	}
 
-	// return false if failed and tx must be retried 
+	// return false if failed and tx must be retried
 	bool commit() {
 		if(!tx_map.size()) {
 			return true;
@@ -586,7 +587,7 @@ struct node_t {
 	inline const hash_set_ptr_t &as_hash_set() const { return t_object.cast<hash_set_t>(); }
 	inline const queue_ptr_t &as_queue() const { return t_object.cast<queue_t>(); }
 
-	node_t() 
+	node_t()
 		: ref_count()
 		, type(NODE_NIL)
 		, flags(0)
@@ -600,10 +601,10 @@ struct node_t {
 		, t_extra()
 		, t_int(0)
 	{
-	} 
+	}
 
 	// copy constructor
-	node_t(const node_t &other) 
+	node_t(const node_t &other)
 	: ref_count()
 	, type(other.type)
 	, flags(other.flags)
@@ -614,7 +615,7 @@ struct node_t {
 	, t_env(other.t_env)
 	, t_func(other.t_func)
 	, t_extra(other.t_extra)
-	, t_int(other.t_int) 
+	, t_int(other.t_int)
 	, t_atom(other.t_atom)
 	{
 	}
@@ -785,7 +786,7 @@ struct node_t {
 		if(is_vector()) {
 			if(as_vector()->empty()) return seq_first_rest_t(NIL_NODE, NIL_NODE, false);
 			return seq_first_rest_t(as_vector()->first_value(), new_node_vector(as_vector()->rest()), true);
-		} 
+		}
 		if(is_hash_map()) {
 			if(as_hash_map()->empty()) return seq_first_rest_t(NIL_NODE, NIL_NODE, false);
 			auto e = as_hash_map()->first();
@@ -825,7 +826,7 @@ struct node_t {
 		if(is_list()) {
 			if(t_list->empty()) return seq_take_t(NIL_NODE, false);
 			return seq_take_t(new_node_list(t_list->take(n)), true);
-		} 
+		}
 		if(is_vector()) {
 			if(as_vector()->empty()) return seq_take_t(NIL_NODE, false);
 			return seq_take_t(new_node_vector(as_vector()->take(n)), true);
@@ -899,7 +900,7 @@ struct node_t {
 			case NODE_FLOAT:  return t_float != 0.0;
 			case NODE_SYMBOL:
 			case NODE_KEYWORD:
-			case NODE_STRING: 
+			case NODE_STRING:
 			 	if(t_string == "nil") return false;
 				return t_string.length() > 0;
 			case NODE_LIST:
@@ -946,7 +947,7 @@ struct node_t {
 		switch(type) {
 		case NODE_NIL:    return "nil";
 		case NODE_BOOL:   return t_bool ? "true" : "false";
-		case NODE_INT:    
+		case NODE_INT:
 			// only letter? TODO
 		 	if((flags & NODE_FLAG_CHAR) && jo_isletter(t_int)) {
 				if(pretty >= 2) {
@@ -959,14 +960,14 @@ struct node_t {
 				return jo_string(t_int);
 			}
 			return va("%lld", t_int);
-		case NODE_FLOAT:  
+		case NODE_FLOAT:
 			// Use %e for small numbers to preserve scientific notation
 			if (fabs(t_float) < 0.0001 && t_float != 0.0) {
 				return va("%.10e", t_float);
 			} else {
 				return va("%g", t_float);
 			}
-		case NODE_LIST: 
+		case NODE_LIST:
 			{
 				jo_string s;
 				s = '(';
@@ -1038,23 +1039,23 @@ struct node_t {
 				}
 
 				s = "#" + record_name + "{";
-				
+
 				// Print the fields
 				int count = 0;
 				for(auto it = map->begin(); it;) {
 					// Skip printing the type field if we already used it
-					if (it->first && get_node_type(it->first) == NODE_KEYWORD && 
+					if (it->first && get_node_type(it->first) == NODE_KEYWORD &&
 						get_node(it->first)->t_string == "type") {
 						++it;
 						continue;
 					}
-					
+
 					if (count++ > 0) {
 						s += ", ";
 					}
-					
+
 					// Always print field names with colon prefix for consistency in records
-					if (get_node_type(it->first) == NODE_KEYWORD || 
+					if (get_node_type(it->first) == NODE_KEYWORD ||
 						get_node_type(it->first) == NODE_SYMBOL) {
 						s += ":" + get_node(it->first)->t_string;
 					} else {
@@ -1064,7 +1065,7 @@ struct node_t {
 					s += get_node(it->second)->as_string(3);
 					++it;
 				}
-				
+
 				s += '}';
 				return s;
 			}
@@ -1139,12 +1140,12 @@ struct node_t {
 		case NODE_ATOM:	   return "atom";
 		case NODE_DELAY:   return "delay";
 		case NODE_FILE:	   return "file";
-		case NODE_DIR:     return "dir";	
+		case NODE_DIR:     return "dir";
 		case NODE_FUTURE:  return "future";
 		case NODE_PROMISE: return "promise";
 		case NODE_RECORD:  return "record";
 		}
-		return "unknown";		
+		return "unknown";
 	}
 
 	void print() const {
@@ -1155,7 +1156,7 @@ static jo_pinned_vector<node_t> nodes;
 static const int num_free_sectors = 8;
 static jo_mpmcq<node_idx_unsafe_t, NIL_NODE, (1<<20)> free_nodes[num_free_sectors]; // available for allocation...
 
-static inline void node_add_ref(node_idx_unsafe_t idx) { 
+static inline void node_add_ref(node_idx_unsafe_t idx) {
 	if(idx >= START_USER_NODES) {
 		node_t *n = &nodes[idx];
 		int flags = n->flags;
@@ -1166,7 +1167,7 @@ static inline void node_add_ref(node_idx_unsafe_t idx) {
 	}
 }
 
-static inline void node_release(node_idx_unsafe_t idx) { 
+static inline void node_release(node_idx_unsafe_t idx) {
 	if(idx >= START_USER_NODES) {
 		node_t *n = &nodes[idx];
 		int flags = n->flags;
@@ -1213,7 +1214,7 @@ static inline node_t *get_node(node_idx_unsafe_t idx) {
 	 if(nodes[idx].flags & NODE_FLAG_GARBAGE) {
 		idx = NIL_NODE;
 	 }
-	 return &nodes[idx]; 
+	 return &nodes[idx];
 }
 
 static inline int get_node_type(node_idx_t idx) { return get_node(idx)->type; }
@@ -1226,9 +1227,9 @@ static inline list_ptr_t get_node_list(node_idx_t idx) { return get_node(idx)->a
 static inline vector_ptr_t get_node_vector(node_idx_t idx) { return get_node(idx)->as_vector(); }
 static inline hash_map_ptr_t get_node_map(node_idx_t idx) { return get_node(idx)->as_hash_map(); }
 static inline hash_set_ptr_t get_node_set(node_idx_t idx) { return get_node(idx)->as_hash_set(); }
-static inline long long get_node_int(node_idx_t idx) { 
+static inline long long get_node_int(node_idx_t idx) {
 	if(idx >= INT_0_NODE && idx <= INT_256_NODE) return idx - INT_0_NODE;
-	return get_node(idx)->as_int(); 
+	return get_node(idx)->as_int();
 }
 static inline double get_node_float(node_idx_t idx) { return get_node(idx)->as_float(); }
 static inline const char *get_node_type_string(node_idx_t idx) { return get_node(idx)->type_name(); }
@@ -1472,14 +1473,14 @@ static jo_token_t get_token(parse_state_t *state) {
 	tok.line = state->line_num;
 
 	int c = state->getc();
-	
+
 	// handle special case of end of file reached
 	if(c == EOF) {
 		tok.type = TOK_EOF;
 		debugf("token: EOF\n");
 		return tok;
 	}
- 
+
 	/*
 	if(c == '\\') {
 		tok.type = TOK_SYMBOL;
@@ -1624,7 +1625,7 @@ static jo_token_t get_token(parse_state_t *state) {
 		tok.str += (char)c;
 		c = state->getc();
 	} while(true);
-	
+
 	if(tok.str.c_str()[0] == '\\') {
 		// escape sequence
 		if(tok.str == "\\space") tok.str = "32";
@@ -1632,7 +1633,7 @@ static jo_token_t get_token(parse_state_t *state) {
 		debugf("token: %s\n", tok.str.c_str());
 		return tok;
 	}
-	
+
 	debugf("token: %s\n", tok.str.c_str());
 
 	return tok;
@@ -1646,7 +1647,7 @@ static list_ptr_t get_symbols_vector_r(vector_ptr_t list) {
 	for(vector_t::iterator it = list->begin(); it; it++) {
 		int type = get_node_type(*it);
 		if(type == NODE_SYMBOL) {
-			symbol_list->push_back_inplace(*it);			
+			symbol_list->push_back_inplace(*it);
 		} else if(type == NODE_HASH_MAP) {
 			printf("TODO: map @ %i\n", __LINE__);
 		} else if(type == NODE_VECTOR) {
@@ -1673,7 +1674,7 @@ static list_ptr_t get_symbols_list_r(list_ptr_t list) {
 	for(list_t::iterator it(list); it; it++) {
 		int type = get_node_type(*it);
 		if(type == NODE_SYMBOL) {
-			symbol_list->push_back_inplace(*it);			
+			symbol_list->push_back_inplace(*it);
 		} else if(type == NODE_HASH_MAP) {
 			printf("TODO: map @ %i\n", __LINE__);
 		} else if(type == NODE_VECTOR) {
@@ -1719,7 +1720,7 @@ static node_idx_t parse_next(env_ptr_t env, parse_state_t *state, int stop_on_se
 		return INV_NODE;
 	}
 
-	// 
+	//
 	// literals
 	//
 
@@ -1729,7 +1730,7 @@ static node_idx_t parse_next(env_ptr_t env, parse_state_t *state, int stop_on_se
 	if(tok.type == TOK_STRING) {
 		debugf("string: %s\n", tok.str.c_str());
 		return new_node_string(tok.str.c_str(), NODE_FLAG_FOREVER);
-	} 
+	}
 	if(is_num(c) || (c == '-' && is_num(c2))) {
 		// floating point
 		if(tok.str.find('.') != jo_npos) {
@@ -1753,7 +1754,7 @@ static node_idx_t parse_next(env_ptr_t env, parse_state_t *state, int stop_on_se
 			while(is_alnum(*tok_ptr)) {
 				int_val <<= 4;
 				int_val += *tok_ptr - '0';
-				if(*tok_ptr >= 'a' && *tok_ptr <= 'f') int_val -= 'a' - '0' - 10; 
+				if(*tok_ptr >= 'a' && *tok_ptr <= 'f') int_val -= 'a' - '0' - 10;
 				if(*tok_ptr >= 'A' && *tok_ptr <= 'F') int_val -= 'A' - '0' - 10;
 				tok_ptr++;
 			}
@@ -1784,7 +1785,7 @@ static node_idx_t parse_next(env_ptr_t env, parse_state_t *state, int stop_on_se
 		// Create a new number node
 		debugf("int: %d\n", int_val);
 		return new_node_int(int_val, NODE_FLAG_FOREVER);
-	} 
+	}
 	if(tok.type == TOK_KEYWORD) {
 		debugf("keyword: %s\n", tok.str.c_str());
 		if(tok.str == "else") return K_ELSE_NODE;
@@ -1818,7 +1819,7 @@ static node_idx_t parse_next(env_ptr_t env, parse_state_t *state, int stop_on_se
 		if(tok.str == "%8") return PCT8_NODE;
 		if(tok.str == "&") return AMP_NODE;
 		node_idx_t ret = new_node_symbol(tok.str.c_str(), NODE_FLAG_FOREVER);
-		/* // NOTE: This is broken... don't re-enable. 
+		/* // NOTE: This is broken... don't re-enable.
 		node_idx_t node = env->get(ret);
 		if(node != INV_NODE && get_node_flags(node) & NODE_FLAG_PRERESOLVE) {
 			debugf("pre-resolve symbol: %s\n", tok.str.c_str());
@@ -1826,7 +1827,7 @@ static node_idx_t parse_next(env_ptr_t env, parse_state_t *state, int stop_on_se
 		}
 		*/
 		return ret;
-	} 
+	}
 
 	// parse quote shorthand
 	if(tok.type == TOK_SEPARATOR && tok.str == "quote") {
@@ -1928,7 +1929,7 @@ static node_idx_t parse_next(env_ptr_t env, parse_state_t *state, int stop_on_se
 		return new_node(std::move(n));
 	}
 
-	// anonymous function shorthand. 
+	// anonymous function shorthand.
 	// Note: Analyze the function tree at parse time? I think this is correct?
 	if(tok.type == TOK_SEPARATOR && tok.str == "__fn") {
 		debugf("list begin\n");
@@ -2066,10 +2067,10 @@ static node_idx_t eval_list(env_ptr_t env, list_ptr_t list, int list_flags) {
 	node_idx_t n1i = *it++;
 	int n1_type = get_node_type(n1i);
 	int n1_flags = get_node_flags(n1i);
-	if(n1_type == NODE_LIST 
-	|| n1_type == NODE_SYMBOL 
-	|| n1_type == NODE_KEYWORD 
-	|| n1_type == NODE_STRING 
+	if(n1_type == NODE_LIST
+	|| n1_type == NODE_SYMBOL
+	|| n1_type == NODE_KEYWORD
+	|| n1_type == NODE_STRING
 	|| n1_type == NODE_NATIVE_FUNC
 	|| n1_type == NODE_FUNC
 	|| n1_type == NODE_HASH_MAP
@@ -2132,13 +2133,13 @@ static node_idx_t eval_list(env_ptr_t env, list_ptr_t list, int list_flags) {
 				list_t::iterator i2(args1);
 				bool has_varargs = (sym_node->flags & NODE_FLAG_VARARGS) != 0;
 				size_t fixed_args_count = sym_node->t_func.fixed_args_count;
-				
+
 				// Bind fixed parameters
 				size_t param_index = 0;
 				for (; i && i2 && param_index < fixed_args_count; i++, i2++, param_index++) {
 					node_let(fn_env, *i, is_macro ? *i2 : eval_node(env, *i2));
 				}
-				
+
 				// Handle varargs if present
 				if (has_varargs) {
 					// Skip the & symbol in parameter list
@@ -2146,16 +2147,16 @@ static node_idx_t eval_list(env_ptr_t env, list_ptr_t list, int list_flags) {
 					if (i) {
 						node_idx_t rest_param = *i;
 						node_t *rest_param_node = get_node(rest_param);
-						
+
 						// Check if we need to do keyword destructuring
 						if (rest_param_node->is_hash_map() && sym_node->t_meta) {
 							hash_map_ptr_t meta_map = get_node(sym_node->t_meta)->as_hash_map();
-							
+
 							// Look for keys-destructure pattern
 							auto keys_entry = meta_map->find(new_node_keyword("keys-destructure"), node_eq);
 							if (keys_entry.third) {
 								vector_ptr_t keys = get_node(keys_entry.second)->as_vector();
-								
+
 								// Build a map of the keyword arguments
 								hash_map_ptr_t kw_args = new_hash_map();
 								for (; i2; ) {
@@ -2164,7 +2165,7 @@ static node_idx_t eval_list(env_ptr_t env, list_ptr_t list, int list_flags) {
 									node_idx_t val = is_macro ? *i2++ : eval_node(env, *i2++);
 									kw_args = kw_args->assoc(key, val, node_eq);
 								}
-								
+
 								// Get default values if present
 								hash_map_ptr_t defaults = nullptr;
 								auto defaults_entry = meta_map->find(new_node_keyword("keys-defaults"), node_eq);
@@ -2174,12 +2175,12 @@ static node_idx_t eval_list(env_ptr_t env, list_ptr_t list, int list_flags) {
 										defaults = defaults_node->as_hash_map();
 									}
 								}
-								
+
 								// Process each key in the keys vector
 								for (vector_t::iterator k = keys->begin(); k; k++) {
 									node_idx_t key_idx = *k;
 									node_idx_t keyword_idx = new_node_keyword(get_node_string(key_idx));
-									
+
 									// Look for the keyword in the arguments
 									auto kw_entry = kw_args->find(keyword_idx, node_eq);
 									if (kw_entry.third) {
@@ -2222,7 +2223,7 @@ static node_idx_t eval_list(env_ptr_t env, list_ptr_t list, int list_flags) {
 				}
 				// Check for arity errors
 				else if (i2) {
-					warnf("ArityException: Wrong number of args (%zu) passed to: %s\n", 
+					warnf("ArityException: Wrong number of args (%zu) passed to: %s\n",
 						args1->size(), sym_node->t_string.c_str());
 					return NIL_NODE;
 				}
@@ -2240,13 +2241,13 @@ static node_idx_t eval_list(env_ptr_t env, list_ptr_t list, int list_flags) {
 				list_t::iterator recur_it(last_node->t_list);
 				bool has_varargs = (sym_node->flags & NODE_FLAG_VARARGS) != 0;
 				size_t fixed_args_count = sym_node->t_func.fixed_args_count;
-				
+
 				// Bind fixed parameters for recur
 				size_t param_index = 0;
 				for(; proto_it && recur_it && param_index < fixed_args_count; proto_it++, recur_it++, param_index++) {
 					node_let(fn_env, *proto_it, *recur_it);
 				}
-				
+
 				// Handle varargs if present
 				if (has_varargs) {
 					// Skip the & symbol
@@ -2261,7 +2262,7 @@ static node_idx_t eval_list(env_ptr_t env, list_ptr_t list, int list_flags) {
 						node_let(fn_env, *proto_it, new_node_list(rest_args->reverse()));
 					}
 				}
-				
+
 				for(list_t::iterator i(proto_body); i; i++) {
 					last = eval_node(fn_env, *i);
 				}
@@ -2319,7 +2320,7 @@ static node_idx_t eval_list(env_ptr_t env, list_ptr_t list, int list_flags) {
 					int y = get_node_int(xy_vec->nth(1));
 					return sym_node->as_matrix()->get(x,y);
 				}
-			} 
+			}
 		}
 	}
 
@@ -2554,7 +2555,7 @@ static void print_node_type(node_idx_t i) {
 }
 
 
-// Generic iterator... 
+// Generic iterator...
 struct seq_iterator_t {
 	int type;
 	node_idx_t val;
@@ -2766,14 +2767,14 @@ static bool node_eq(node_idx_t n1i, node_idx_t n2i) {
 		hash_map_ptr_t m2 = n2->as_hash_map();
 		auto type1_it = m1->find(new_node_keyword("type"), node_eq);
 		auto type2_it = m2->find(new_node_keyword("type"), node_eq);
-		
+
 		// If both have a :type field, they need to match for the records to be equal
 		if (type1_it.third && type2_it.third) {
 			if (!node_eq(type1_it.second, type2_it.second)) {
 				return false;
 			}
 		}
-		
+
 		// Then compare all fields
 		for(auto it = m1->begin(); it; it++) {
 			auto elem = m2->find(it->first, node_eq);
@@ -2867,7 +2868,7 @@ static void node_let(env_ptr_t env, node_idx_t n1i, node_idx_t n2i) {
 	} else if(n1->is_seq() && n2->is_seq()) {
 		seq_iterator_t i1(n1i), i2(n2i);
 		bool in_rest_pattern = false;
-		
+
 		while(!i1.done()) {
 			// Check for rest pattern
 			if(i1.val == AMP_NODE) {
@@ -2884,11 +2885,11 @@ static void node_let(env_ptr_t env, node_idx_t n1i, node_idx_t n2i) {
 				}
 				break;
 			}
-			
+
 			// Regular binding, if no more values in right side, bind to nil
 			node_idx_t val = i2.done() ? NIL_NODE : i2.val;
 			node_let(env, i1.val, val);
-			
+
 			i1.next();
 			if(!i2.done()) i2.next();
 		}
@@ -2927,7 +2928,7 @@ inline size_t jo_hash_value(node_idx_t n) {
 	return 0;
 }
 
-// add with destructuring 
+// add with destructuring
 static node_idx_t node_add(node_idx_t n1i, node_idx_t n2i) {
 	if(n1i == INV_NODE || n2i == INV_NODE) {
 		return ZERO_NODE;
@@ -2984,7 +2985,7 @@ static node_idx_t node_add(node_idx_t n1i, node_idx_t n2i) {
 	return new_node_float(n1->as_float() + n2->as_float());
 }
 
-// mul with destructuring 
+// mul with destructuring
 static node_idx_t node_mul(node_idx_t n1i, node_idx_t n2i) {
 	if(n1i == INV_NODE || n2i == INV_NODE) {
 		return ZERO_NODE;
@@ -3087,7 +3088,7 @@ static node_idx_t native_if_not(env_ptr_t env, list_ptr_t args) {
 
 // (if-let bindings then)(if-let bindings then else & oldform)
 // bindings => binding-form test
-// If test is true, evaluates then with binding-form bound to the value of 
+// If test is true, evaluates then with binding-form bound to the value of
 // test, if not, yields else
 static node_idx_t native_if_let(env_ptr_t env, list_ptr_t args) {
 	if(args->size() < 2) {
@@ -3164,7 +3165,7 @@ static node_idx_t native_print(env_ptr_t env, list_ptr_t args) {
 static node_idx_t native_println(env_ptr_t env, list_ptr_t args) {
 	node_idx_t s_idx = native_print_str(env, args);
 	printf("%s\n", get_node(s_idx)->as_string(2).c_str());
-	return NIL_NODE;	
+	return NIL_NODE;
 }
 
 static node_idx_t native_pr(env_ptr_t env, list_ptr_t args) {
@@ -3212,27 +3213,27 @@ static node_idx_t native_printf(env_ptr_t env, list_ptr_t args) {
         warnf("printf requires at least a format string argument\n");
         return NIL_NODE;
     }
-    
+
     // Get format string
     node_t* format_node = get_node(*it);
     if (format_node->type != NODE_STRING) {
         warnf("printf first argument must be a string\n");
         return NIL_NODE;
     }
-    
+
     jo_string format_str = format_node->t_string;
     ++it;
-    
+
     // Collect all arguments into a vector
     std::vector<node_idx_t> arg_values;
     for (; it; ++it) {
         arg_values.push_back(*it);
     }
-    
+
     // Process format string
     size_t pos = 0;
     size_t arg_index = 0;
-    
+
     while (pos < format_str.length()) {
         if (format_str[pos] == '%' && pos + 1 < format_str.length()) {
             if (format_str[pos + 1] == '%') {
@@ -3242,14 +3243,14 @@ static node_idx_t native_printf(env_ptr_t env, list_ptr_t args) {
             } else {
                 // The next character is the format specifier (simplified approach)
                 char format_char = format_str[pos + 1];
-                
+
                 if (arg_index >= arg_values.size()) {
                     warnf("printf: not enough arguments for format string\n");
                     return NIL_NODE;
                 }
-                
+
                 node_idx_t arg = arg_values[arg_index++];
-                
+
                 switch (format_char) {
                     case 'd':
                     case 'i':
@@ -3281,7 +3282,7 @@ static node_idx_t native_printf(env_ptr_t env, list_ptr_t args) {
             printf("%c", format_str[pos++]);
         }
     }
-    
+
     fflush(stdout);
     return NIL_NODE;
 }
@@ -3438,8 +3439,8 @@ static node_idx_t native_while_not(env_ptr_t env, list_ptr_t args) {
 	return ret;
 }
 
-static node_idx_t native_quote(env_ptr_t env, list_ptr_t args) { 
-	return args->first_value(); 
+static node_idx_t native_quote(env_ptr_t env, list_ptr_t args) {
+	return args->first_value();
 }
 static node_idx_t native_list(env_ptr_t env, list_ptr_t args) { return new_node_list(args); }
 static node_idx_t native_unquote(env_ptr_t env, list_ptr_t args) { return args->first_value(); }
@@ -3593,42 +3594,42 @@ static node_idx_t native_fn_internal(env_ptr_t env, list_ptr_t args, node_idx_t 
 		ret->flags |= flags;
 		ret->t_func.args = get_node(*i)->as_vector();
 		ret->t_func.body = args->rest();
-		
+
 		// Check for varargs and compute fixed arguments count
 		vector_ptr_t func_args = ret->t_func.args;
 		ret->t_func.fixed_args_count = func_args->size();
-		
+
 		// Look for & symbol in the arguments list
 		for (size_t j = 0; j < func_args->size(); j++) {
 			if (func_args->nth(j) == AMP_NODE) {
 				// Set the varargs flag and update fixed_args_count
 				ret->flags |= NODE_FLAG_VARARGS;
 				ret->t_func.fixed_args_count = j;
-				
+
 				// Process varargs destructuring if present
 				if (j + 1 < func_args->size()) {
 					node_idx_t vararg_pattern = func_args->nth(j + 1);
 					node_t *vararg_node = get_node(vararg_pattern);
-					
+
 					// Handle {:keys [...]} destructuring pattern
 					if (vararg_node->is_hash_map()) {
 						hash_map_ptr_t vararg_map = vararg_node->as_hash_map();
-						
+
 						// Store metadata for the destructuring pattern
 						hash_map_ptr_t meta_map = new_hash_map();
-						
+
 						// Process :keys
 						auto keys_entry = vararg_map->find(new_node_keyword("keys"), node_eq);
 						if (keys_entry.third) {
 							meta_map = meta_map->assoc(new_node_keyword("keys-destructure"), keys_entry.second, node_eq);
 						}
-						
+
 						// Process :or for default values
 						auto or_entry = vararg_map->find(new_node_keyword("or"), node_eq);
 						if (or_entry.third) {
 							meta_map = meta_map->assoc(new_node_keyword("keys-defaults"), or_entry.second, node_eq);
 						}
-						
+
 						if (meta_map->size() > 0) {
 							ret->t_meta = new_node_hash_map(meta_map);
 						}
@@ -3637,7 +3638,7 @@ static node_idx_t native_fn_internal(env_ptr_t env, list_ptr_t args, node_idx_t 
 				break;
 			}
 		}
-		
+
 		if(private_fn_name == NIL_NODE) {
 			ret->t_string = "<anonymous>";
 			ret->t_env = env;
@@ -3686,14 +3687,14 @@ static node_idx_t native_fn_macro(env_ptr_t env, list_ptr_t args, bool macro) {
 				vector_ptr_t fn_args = fn->t_func.args;
 				size_t fixed_args_count = fn->t_func.fixed_args_count;
 				bool has_varargs = (fn->flags & NODE_FLAG_VARARGS) != 0;
-				
-				if((has_varargs && num_args >= fixed_args_count) || 
+
+				if((has_varargs && num_args >= fixed_args_count) ||
 				   (!has_varargs && fn_args->size() == num_args)) {
 					return eval_list(env, args->push_front(*i));
 				}
 			}
 			// No matching arity found, report an error
-			const char* fn_name = private_fn_name != NIL_NODE ? 
+			const char* fn_name = private_fn_name != NIL_NODE ?
 				get_node(private_fn_name)->t_string.c_str() : "<anonymous>";
 			warnf("ArityException: Wrong number of args (%lld) passed to: %s\n", num_args, fn_name);
 			return NIL_NODE;
@@ -3774,9 +3775,9 @@ static node_idx_t native_is_zero(env_ptr_t env, list_ptr_t args) {
 	return FALSE_NODE;
 }
 
-// This statement takes a set of test/expression pairs. 
-// It evaluates each test one at a time. 
-// If a test returns logical true, 'cond' evaluates and returns the value of the corresponding expression 
+// This statement takes a set of test/expression pairs.
+// It evaluates each test one at a time.
+// If a test returns logical true, 'cond' evaluates and returns the value of the corresponding expression
 // and doesn't evaluate any of the other tests or expressions. 'cond' returns nil.
 static node_idx_t native_cond(env_ptr_t env, list_ptr_t args) {
 	for(list_t::iterator it(args); it; ) {
@@ -3789,9 +3790,9 @@ static node_idx_t native_cond(env_ptr_t env, list_ptr_t args) {
 }
 
 /*
-The expression to be evaluated is placed in the 'case' statement. 
+The expression to be evaluated is placed in the 'case' statement.
 This generally will evaluate to a value, which is used in the subsequent statements.
-Each value is evaluated against that which is passed by the 'case' expression. 
+Each value is evaluated against that which is passed by the 'case' expression.
 Depending on which value holds true, subsequent statement will be executed.
 There is also a default statement which gets executed if none of the prior values evaluate to be true.
 Example:
@@ -3812,7 +3813,7 @@ static node_idx_t native_case(env_ptr_t env, list_ptr_t args) {
 		}
 		next = *it++;
 	}
-	// default: 
+	// default:
 	return eval_node(env, next);
 }
 
@@ -3834,7 +3835,7 @@ static node_idx_t native_dotimes(env_ptr_t env, list_ptr_t args) {
 	node_idx_t ret = NIL_NODE;
 	for(long long i = 0; i < times; ++i) {
 		env2->set_temp(name_idx, new_node_int(i));
-		for(list_t::iterator it2 = it; it2; it2++) { 
+		for(list_t::iterator it2 = it; it2; it2++) {
 			ret = eval_node(env2, *it2);
 		}
 	}
@@ -3844,7 +3845,7 @@ static node_idx_t native_dotimes(env_ptr_t env, list_ptr_t args) {
 static node_idx_t doseq(env_ptr_t env, vector_t::iterator it, list_t::iterator eval_it) {
 	if(!it) {
 		node_idx_t ret = NIL_NODE;
-		for(auto it3 = eval_it; it3; it3++) { 
+		for(auto it3 = eval_it; it3; it3++) {
 			ret = eval_node(env, *it3);
 		}
 		return ret;
@@ -3902,7 +3903,7 @@ static node_idx_t doseq(env_ptr_t env, vector_t::iterator it, list_t::iterator e
    (println n)))
 (Example)
 
-The 'doseq' statement is similar to the 'for each' statement which is found in many other programming languages. 
+The 'doseq' statement is similar to the 'for each' statement which is found in many other programming languages.
 The doseq statement is basically used to iterate over a sequence.
 */
 static node_idx_t native_doseq(env_ptr_t env, list_ptr_t args) {
@@ -4110,7 +4111,7 @@ static node_idx_t native_is_empty(env_ptr_t env, list_ptr_t args) { return get_n
 static node_idx_t native_is_not_empty(env_ptr_t env, list_ptr_t args) { return get_node(args->first_value())->seq_empty() ? FALSE_NODE : TRUE_NODE; }
 static node_idx_t native_is_false(env_ptr_t env, list_ptr_t args) { return get_node_bool(args->first_value()) ? FALSE_NODE : TRUE_NODE; }
 static node_idx_t native_is_true(env_ptr_t env, list_ptr_t args) { return get_node_bool(args->first_value()) ? TRUE_NODE : FALSE_NODE; }
-static node_idx_t native_is_some(env_ptr_t env, list_ptr_t args) { 
+static node_idx_t native_is_some(env_ptr_t env, list_ptr_t args) {
 	for(list_t::iterator it(args); it; ++it) {
 		if(get_node_type(*it) == NIL_NODE) {
 			return FALSE_NODE;
@@ -4314,7 +4315,7 @@ static node_idx_t native_is_qualified_keyword(env_ptr_t env, list_ptr_t args) {
 	return type == NODE_KEYWORD && get_node(args->first_value())->t_string.find('/') != jo_npos ? TRUE_NODE : FALSE_NODE;
 }
 
-// (next coll) 
+// (next coll)
 // Returns a seq of the items after the first. Calls seq on its
 // argument.  If there are no more items, returns nil.
 static node_idx_t native_next(env_ptr_t env, list_ptr_t args) {
@@ -4408,21 +4409,21 @@ static node_idx_t native_is_reduced(env_ptr_t env, list_ptr_t args) { return get
 
 // (reduce f coll)
 // (reduce f val coll)
-// f should be a function of 2 arguments. 
-// If val is not supplied, returns the result of applying f to the first 2 items in coll, 
-//  then applying f to that result and the 3rd item, etc. 
-// If coll contains no items, f must accept no arguments as well, and reduce returns the result of calling f with no arguments.  
-// If coll has only 1 item, it is returned and f is not called.  
-// If val is supplied, returns the result of applying f to val and the first item in coll, 
-//  then applying f to that result and the 2nd item, etc. 
+// f should be a function of 2 arguments.
+// If val is not supplied, returns the result of applying f to the first 2 items in coll,
+//  then applying f to that result and the 3rd item, etc.
+// If coll contains no items, f must accept no arguments as well, and reduce returns the result of calling f with no arguments.
+// If coll has only 1 item, it is returned and f is not called.
+// If val is supplied, returns the result of applying f to val and the first item in coll,
+//  then applying f to that result and the 2nd item, etc.
 // If coll contains no items, returns val and f is not called.
 static node_idx_t native_reduce(env_ptr_t env, list_ptr_t args) {
 	list_t::iterator it(args);
 	node_idx_t f_idx = *it++;
 	// (reduce f coll)
-	// returns the result of applying f to the first 2 items in coll, then applying f to that result and the 3rd item, etc. 
-	// If coll contains no items, f must accept no arguments as well, and reduce returns the result of calling f with no arguments.  
-	// If coll has only 1 item, it is returned and f is not called.  
+	// returns the result of applying f to the first 2 items in coll, then applying f to that result and the 3rd item, etc.
+	// If coll contains no items, f must accept no arguments as well, and reduce returns the result of calling f with no arguments.
+	// If coll has only 1 item, it is returned and f is not called.
 	if(args->size() == 2) {
 		node_idx_t coll_idx = eval_node(env, *it++);
 		node_idx_t reti = INV_NODE;
@@ -4510,11 +4511,11 @@ static node_idx_t native_is_reversible(env_ptr_t env, list_ptr_t args) {
 	return FALSE_NODE;
 }
 
-static node_idx_t native_eval(env_ptr_t env, list_ptr_t args) { 
-	return eval_node(env, args->first_value()); 
+static node_idx_t native_eval(env_ptr_t env, list_ptr_t args) {
+	return eval_node(env, args->first_value());
 }
 
-// (into) 
+// (into)
 // (into to)
 // (into to from)
 // Returns a new coll consisting of to-coll with all of the items of
@@ -4523,7 +4524,7 @@ static node_idx_t native_eval(env_ptr_t env, list_ptr_t args) {
 static node_idx_t native_into(env_ptr_t env, list_ptr_t args) {
 	node_idx_t to = args->first_value();
 	node_idx_t from = args->second_value();
-	
+
 	// Special case for converting a record to a map
 	if ((to == EMPTY_MAP_NODE || get_node_type(to) == NODE_HASH_MAP) && get_node_type(from) == NODE_RECORD) {
 		hash_map_ptr_t record_map = get_node(from)->as_hash_map();
@@ -4532,7 +4533,7 @@ static node_idx_t native_into(env_ptr_t env, list_ptr_t args) {
 		}
 		return new_node_hash_map(record_map);
 	}
-	
+
 	if(get_node_type(to) == NODE_LIST) {
 		list_ptr_t ret = new_list(*get_node(to)->t_list);
 		seq_iterate(from, [&ret](node_idx_t item) { ret->push_back_inplace(item); return true; });
@@ -4545,7 +4546,7 @@ static node_idx_t native_into(env_ptr_t env, list_ptr_t args) {
 	}
 	if(get_node_type(to) == NODE_HASH_MAP) {
 		hash_map_ptr_t ret = new_hash_map(*get_node(to)->as_hash_map());
-		seq_iterate(from, [&ret](node_idx_t item) { 
+		seq_iterate(from, [&ret](node_idx_t item) {
 			if(get_node_type(item) == NODE_HASH_MAP || get_node_type(item) == NODE_RECORD) {
 				ret = ret->conj(get_node(item)->as_hash_map().ptr, node_eq);
 			}
@@ -4613,7 +4614,7 @@ static node_idx_t native_assoc(env_ptr_t env, list_ptr_t args) {
 			node_idx_t val_idx = *it++;
 			map = map->assoc(key_idx, val_idx, node_eq);
 		}
-		
+
 		// Preserve the node type (map or record)
 		if(map_node->is_record()) {
 			node_idx_t new_record = new_node_hash_map(map);
@@ -4621,14 +4622,14 @@ static node_idx_t native_assoc(env_ptr_t env, list_ptr_t args) {
 			return new_record;
 		}
 		return new_node_hash_map(map);
-	} 
+	}
 	if(map_node->is_hash_set()) {
 		hash_set_ptr_t set = map_node->as_hash_set();
 		while(it) {
 			set = set->assoc(*it++, node_eq);
 		}
 		return new_node_hash_set(set);
-	} 
+	}
 	if(map_node->is_vector()) {
 		vector_ptr_t vec = map_node->as_vector();
 		while(it) {
@@ -4666,7 +4667,7 @@ static node_idx_t native_dissoc(env_ptr_t env, list_ptr_t args) {
 		for(; it; it++) {
 			map = map->dissoc(*it, node_eq);
 		}
-		
+
 		// Preserve the node type (map or record)
 		if(map_node->is_record()) {
 			node_idx_t new_record = new_node_hash_map(map);
@@ -4674,7 +4675,7 @@ static node_idx_t native_dissoc(env_ptr_t env, list_ptr_t args) {
 			return new_record;
 		}
 		return new_node_hash_map(map);
-	} 
+	}
 	return NIL_NODE;
 }
 
@@ -4691,7 +4692,7 @@ static node_idx_t native_disj(env_ptr_t env, list_ptr_t args) {
 			set = set->dissoc(*it, node_eq);
 		}
 		return new_node_hash_set(set);
-	} 
+	}
 	return NIL_NODE;
 }
 
@@ -4766,17 +4767,17 @@ static node_idx_t native_update(env_ptr_t env, list_ptr_t args) {
 	node_idx_t map_idx = *it++;
 	node_idx_t key_idx = *it++;
 	node_idx_t f_idx = *it++;
-	
+
 	// Get the existing value - will be NIL if key doesn't exist
 	node_idx_t existing_val = native_get(env, list_va(map_idx, key_idx));
-	
+
 	// Call the function with existing value as its first arg, followed by any additional args
 	list_ptr_t f_args = new_list()->push_front(existing_val);
 	while (it) {
 		f_args->push_back_inplace(*it++);
 	}
 	node_idx_t val_idx = eval_list(env, new_list()->push_front(f_idx)->conj(*f_args));
-	
+
 	// Use native_assoc to ensure record type is preserved
 	return native_assoc(env, list_va(map_idx, key_idx, val_idx));
 }
@@ -4948,7 +4949,7 @@ static node_idx_t native_take_random(env_ptr_t env, list_ptr_t args) {
 // (is form)(is form msg)
 // Generic assertion macro.  'form' is any predicate test.
 // 'msg' is an optional message to attach to the assertion.
-// 
+//
 // Example: (is (= 4 (+ 2 2)) "Two plus two should be 4")
 //  Special forms:
 //  (is (thrown? c body)) checks that an instance of c is thrown from
@@ -5259,9 +5260,9 @@ static node_idx_t native_complement(env_ptr_t env, list_ptr_t args) {
 // (cond-> 1         ; we start with 1
 //    true inc       ; the condition is true so (inc 1) => 2
 //    false (* 42)   ; the condition is false so the operation is skipped
-//    (= 2 2) (* 3)) ;; (= 2 2) is true so (* 2 3) => 6 
+//    (= 2 2) (* 3)) ;; (= 2 2) is true so (* 2 3) => 6
 //;;=> 6
-//;; notice that the threaded value gets used in 
+//;; notice that the threaded value gets used in
 //;; only the form and not the test part of the clause.
 static node_idx_t native_cond_thread(env_ptr_t env, list_ptr_t args) {
 	if((args->size() & 1) == 0) {
@@ -5491,7 +5492,7 @@ static node_idx_t native_find(env_ptr_t env, list_ptr_t args) {
 		warnf("(find) requires 2 arguments\n");
 		return NIL_NODE;
 	}
-	
+
 	node_idx_t map_idx = eval_node(env, args->first_value());
 	node_idx_t key_idx = eval_node(env, args->second_value());
 	hash_map_ptr_t map = get_node_map(map_idx);
@@ -6217,7 +6218,7 @@ static node_idx_t native_reduce_kv(env_ptr_t env, list_ptr_t args) {
 		if(coll_map->size() == 0) {
 			return init;
 		}
-		node_idx_t result = init; 
+		node_idx_t result = init;
 		for(hash_map_t::iterator it2 = coll_map->begin(); it2; it2++) {
 			result = eval_va(env, f, result, it2->first, it2->second);
 			if(get_node_type(result) == NODE_REDUCED) {
@@ -6306,7 +6307,7 @@ static node_idx_t native_select_keys(env_ptr_t env, list_ptr_t args) {
 	node_t *map_node = get_node(map_idx);
 	node_idx_t keyseq = args->second_value();
 	hash_map_ptr_t r = new_hash_map();
-	
+
 	if(map_node->is_hash_map() || map_node->is_record()) {
 		hash_map_ptr_t map = map_node->as_hash_map();
 		seq_iterate(keyseq, [&](node_idx_t key) {
@@ -6316,7 +6317,7 @@ static node_idx_t native_select_keys(env_ptr_t env, list_ptr_t args) {
 			}
 			return true;
 		});
-		
+
 		// If it's a record, preserve the type of the original record
 		if(map_node->is_record()) {
 			// Add the type field from the original record
@@ -6324,7 +6325,7 @@ static node_idx_t native_select_keys(env_ptr_t env, list_ptr_t args) {
 			if(type_it.third) {
 				r->assoc_inplace(type_it.first, type_it.second, node_eq);
 			}
-			
+
 			// Create a new record with same type
 			node_idx_t new_record = new_node_hash_map(r);
 			get_node(new_record)->type = NODE_RECORD;
@@ -6356,8 +6357,8 @@ static node_idx_t native_set(env_ptr_t env, list_ptr_t args) {
 	return new_node_hash_set(r);
 }
 
-static node_idx_t native_set_q(env_ptr_t env, list_ptr_t args) { 
-	return get_node(args->first_value())->is_hash_set() ? TRUE_NODE : FALSE_NODE; 
+static node_idx_t native_set_q(env_ptr_t env, list_ptr_t args) {
+	return get_node(args->first_value())->is_hash_set() ? TRUE_NODE : FALSE_NODE;
 }
 
 // (some pred coll)
@@ -6422,7 +6423,7 @@ static node_idx_t native_some_thread_last(env_ptr_t env, list_ptr_t args) {
 // argument that triggers a logical true result against the original predicates.
 // ((some-fn :a :b :c :d) {:c 3 :d 4})
 static node_idx_t native_some_fn(env_ptr_t env, list_ptr_t args) {
-	return new_node_native_function("native_some_fn", [args](env_ptr_t env2, list_ptr_t args2) -> node_idx_t { 
+	return new_node_native_function("native_some_fn", [args](env_ptr_t env2, list_ptr_t args2) -> node_idx_t {
 		for(list_t::iterator i2(args2); i2; i2++) {
 			for(list_t::iterator i(args); i; i++) {
 				node_idx_t ret = eval_va(env2, *i, *i2);
@@ -6440,7 +6441,7 @@ static node_idx_t native_some_fn(env_ptr_t env, list_ptr_t args) {
 // supplied, uses compare.  comparator must implement
 // java.util.Comparator.  Guaranteed to be stable: equal elements will
 // not be reordered.  If coll is a Java array, it will be modified.  To
-// avoid this, sort a copy of the array. 
+// avoid this, sort a copy of the array.
 static node_idx_t native_sort(env_ptr_t env, list_ptr_t args) {
 	node_idx_t comp, coll;
 	if(args->size() == 1) {
@@ -7096,7 +7097,7 @@ int main(int argc, char **argv) {
 		}
 		env->set("*command-line-args*", new_node_list(args));
 	}
-	
+
 	if(argc >= 2) {
 		// Run a file
 		native_include(env, list_va(new_node_string(argv[1])));
@@ -7144,10 +7145,3 @@ int main(int argc, char **argv) {
 
 	return 0;
 }
-
-
-
-
-
-
-

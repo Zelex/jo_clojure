@@ -1,1 +1,5 @@
 jo
+*.obj
+*.exe
+*.pdb
+*.ilk
