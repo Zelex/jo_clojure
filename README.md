@@ -8,11 +8,11 @@ The near-term goal is to re-make clojure in an embedable form.
 
 The long-term goal is to add types/functions for machine learning, tensors, etc... 
 
-# Usage:
+## Usage:
 * For the REPL: jclj
 * For running a script: jclj file.clj
 
-# Currently:
+## Currently:
 * Native implementation of almost entire core lib. See TODO.md
 * Parses code into native structures (AST), then executes. Essentially interpreted - though does some clever things here and there. 
 * Lazy sequences
@@ -22,13 +22,13 @@ The long-term goal is to add types/functions for machine learning, tensors, etc.
 * Atoms
 * IO
 
-# Differences:
+## Differences:
 * IO is very different than clojure's IO cause JVM Clojure's IO functions are practically non-existant. 
 * Software Transactional Memory (STM) now works seamlessly with Atoms - thus refs are only useful if you need the history feature?
 * Not entirely complete implementation (yet). There is a LOT to do.
 * See TODO.md for information on what is left to do.
 
-# Future:
+## Future:
 * Compile to C/C++ code so you can compile a native executable. 
 * Save/Restore program state (continue later, saved in binary format). 
 * Native types and operations for Matrices and Tensors. 
@@ -39,10 +39,19 @@ The long-term goal is to add types/functions for machine learning, tensors, etc.
 * agents
 * other etc....
 
-# Compile/install:
+## Compile/install:
+
+### Using make or c.bat
 
 Unix:
 Run `make` to build and `make install` to install to `/usr/local/bin` (might require `sudo`)
 
 Windows:
 Run `c.bat` for Microsoft C/C++ compiler. Run `make` for mingw gcc.
+
+### Using CMake
+
+```bash
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel 8 --config Release
+```

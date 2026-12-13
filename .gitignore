@@ -3,3 +3,7 @@ jo
 *.exe
 *.pdb
 *.ilk
+/build
+/jclj
+/jclj.exe
+/tmp.clj
