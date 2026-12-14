@@ -11,7 +11,6 @@ set(CMAKE_CXX_STANDARD 23)
 
 add_executable(jclj "jo_clojure.cpp")
 
-target_compile_options(jclj PRIVATE -O3)
 target_include_directories(jclj PRIVATE ext)
 
 if(MSYS)
@@ -24,10 +23,10 @@ else()
 endif()
 
 if(IS_UNIX)
-
     # CXXFLAGS=-std=c++17 -Iext -DNO_SOKOL -DNO_MYSQL -DNO_NFD
+
     target_compile_definitions(jclj PRIVATE -DNO_MYSQL -DNO_SOKOL -DNO_NFD)
-    target_compile_options(jclj PRIVATE -fexceptions)
+    target_compile_options(jclj PRIVATE -O3 -fexceptions)
     target_link_libraries(jclj PRIVATE pthread)
 
 elseif(IS_WIN)
@@ -42,7 +41,7 @@ elseif(IS_WIN)
             imgui/imgui_demo.cpp
     )
 
-    target_compile_options(jclj PRIVATE /Zi /EHsc-)
+    target_compile_options(jclj PRIVATE /O2 /Zi /EHsc-)
     target_compile_definitions(jclj PRIVATE -DNO_MYSQL -D_CRT_SECURE_NO_WARNINGS)
     target_link_libraries(jclj PRIVATE OLE32.LIB)
 else()
