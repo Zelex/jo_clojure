@@ -446,7 +446,7 @@ static FILE *jo_fmemopen(void *buf, size_t size, const char *mode) {
         return 0;
     }
 
-#ifdef _WIN32
+#ifdef _MSC_VER
     (void)mode;
     int fd;
     FILE *fp;
