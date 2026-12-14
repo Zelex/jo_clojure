@@ -14,7 +14,16 @@ add_executable(jclj "jo_clojure.cpp")
 add_compile_options(-O2)
 
 if(MSYS)
+    set(IS_UNIX 1)
 elseif(WIN32)
+    set(IS_UNIX 0)
+    set(IS_WIN 1)
+else()
+    set(IS_UNIX 1)
+endif()
+
+if(IS_UNIX)
+elseif(IS_WIN)
     # cl /O2 /Zi /Iext /DNO_MYSQL jo_clojure.cpp imgui/imgui.cpp imgui/imgui_widgets.cpp imgui/imgui_draw.cpp imgui/imgui_tables.cpp imgui/imgui_demo.cpp /EHsc- /D_CRT_SECURE_NO_WARNINGS OLE32.LIB 
 
     target_sources(jclj
