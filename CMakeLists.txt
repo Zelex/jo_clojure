@@ -35,7 +35,7 @@ if(IS_UNIX)
     target_compile_options(jclj PRIVATE -O3 -fexceptions)
     target_link_libraries(jclj PRIVATE pthread)
 
-    if(IS_UNIX)
+    if(IS_MSYS)
     	target_link_libraries(jclj PRIVATE wsock32)
     	target_link_libraries(jclj PRIVATE ws2_32.lib)
     endif()
