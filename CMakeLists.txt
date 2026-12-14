@@ -1,12 +1,36 @@
 cmake_minimum_required (VERSION 3.12.0)
-project (jo_clojure)
+project (jo_clojure CXX)
 
-if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" OR 
-   CMAKE_CXX_COMPILER_ID MATCHES "AppleClang" OR
-   CMAKE_CXX_COMPILER_ID MATCHES "GNU")
-    add_compile_options(-fno-rtti)
-endif()
+# if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" OR 
+#    CMAKE_CXX_COMPILER_ID MATCHES "AppleClang" OR
+#    CMAKE_CXX_COMPILER_ID MATCHES "GNU")
+#     add_compile_options(-fno-rtti)
+# endif()
 
 set(CMAKE_CXX_STANDARD 23)
 
 add_executable(jclj "jo_clojure.cpp")
+
+add_compile_options(-O2)
+
+if(MSYS)
+elseif(WIN32)
+    # cl /O2 /Zi /Iext /DNO_MYSQL jo_clojure.cpp imgui/imgui.cpp imgui/imgui_widgets.cpp imgui/imgui_draw.cpp imgui/imgui_tables.cpp imgui/imgui_demo.cpp /EHsc- /D_CRT_SECURE_NO_WARNINGS OLE32.LIB 
+
+    target_sources(jclj
+        PRIVATE
+            imgui/imgui.cpp
+            imgui/imgui_widgets.cpp
+            imgui/imgui_draw.cpp
+            imgui/imgui_tables.cpp
+            imgui/imgui_demo.cpp
+    )
+
+    add_compile_options(/Zi /EHsc-)
+
+    target_include_directories(jclj PRIVATE ext)
+    target_compile_definitions(jclj PRIVATE -DNO_MYSQL -D_CRT_SECURE_NO_WARNINGS)
+
+    target_link_libraries(jclj PRIVATE OLE32.LIB)
+else()
+endif()
