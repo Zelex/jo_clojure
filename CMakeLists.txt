@@ -15,6 +15,8 @@ target_include_directories(jclj PRIVATE ext)
 
 if(MSYS)
     set(IS_UNIX 1)
+elseif(MINGW)
+    set(IS_UNIX 1)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "MSYS")
     set(IS_UNIX 1)
 elseif(WIN32)
