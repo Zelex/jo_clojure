@@ -402,7 +402,7 @@ void jo_sleep(double seconds) {
         B = jo_time();
         double observed = B - A;
         seconds -= observed;
-    
+
         ++count;
         double error = observed - toWait;
         double delta = error - mean;
@@ -418,7 +418,7 @@ void jo_sleep(double seconds) {
             B = jo_time();
         }
     }
-#else  
+#else
     Sleep(seconds * 1000);
 #endif
 #else
@@ -446,7 +446,7 @@ static FILE *jo_fmemopen(void *buf, size_t size, const char *mode) {
         return 0;
     }
 
-#ifdef _WIN32
+#ifdef _MSC_VER
     (void)mode;
     int fd;
     FILE *fp;
@@ -459,6 +459,34 @@ static FILE *jo_fmemopen(void *buf, size_t size, const char *mode) {
         return NULL;
     }
     retner = _sopen_s(pfd, fn, _O_CREAT | _O_SHORT_LIVED | _O_TEMPORARY | _O_RDWR | _O_BINARY | _O_NOINHERIT, _SH_DENYRW, _S_IREAD | _S_IWRITE);
+    if (retner != 0 || fd == -1) {
+        return NULL;
+    }
+    fp = _fdopen(fd, "wb+");
+    if (!fp) {
+        _close(fd);
+        return NULL;
+    }
+    /*File descriptors passed into _fdopen are owned by the returned FILE * stream.
+      If _fdopen is successful, do not call _close on the file descriptor.
+      Calling fclose on the returned FILE * also closes the file descriptor.
+    */
+    fwrite(buf, size, 1, fp);
+    rewind(fp);
+    return fp;
+#elif defined(__MINGW32__)
+    (void)mode;
+    int fd;
+    FILE *fp;
+    char tp[MAX_PATH - 13];
+    char fn[MAX_PATH + 1];
+    int *pfd = &fd;
+    int retner = -1;
+    char tfname[] = "MemTF_";
+    if (!GetTempPathA(sizeof(tp), tp) || !GetTempFileNameA(tp, tfname, 0, fn)) {
+        return NULL;
+    }
+    retner = _sopen_s(pfd, fn, _O_CREAT | _O_SHORT_LIVED | _O_TEMPORARY | _O_RDWR | _O_BINARY | _O_NOINHERIT, /* _SH_DENYRW */ 0x0010, _S_IREAD | _S_IWRITE);
     if (retner != 0 || fd == -1) {
         return NULL;
     }
@@ -502,7 +530,7 @@ static unsigned jo_lrotl(unsigned x, int r) {
 }
 
 
-// 
+//
 // Simple C++std replacements...
 //
 
@@ -585,7 +613,7 @@ inline void jo_swap(T &a, T &b) {
     b = tmp;
 }
 
-static uint64_t thread_local jo_rnd_state = 0x4d595df4d0f33173; 
+static uint64_t thread_local jo_rnd_state = 0x4d595df4d0f33173;
 
 static uint32_t jo_rotr32(uint32_t x, unsigned r) {
 #ifdef _WIN32
@@ -664,7 +692,7 @@ struct jo_object {
 struct jo_string {
     char *str;
     size_t size;
-    
+
     jo_string() { str = jo_strdup(""); size = 1; }
     jo_string(const char *ss) { str = jo_strdup(ss); size = strlen(ss) + 1; }
     jo_string(char c) { str = jo_strdup(" "); str[0] = c; size = 2; }
@@ -733,7 +761,7 @@ struct jo_string {
         return *this;
     }
 
-    jo_string &operator+=(const jo_string &s) { 
+    jo_string &operator+=(const jo_string &s) {
         size_t l0 = size-1;
         size_t l1 = s.size-1;
         char *new_str = (char*)realloc(str, l0 + l1 + 1);
@@ -1199,7 +1227,7 @@ struct jo_vector {
         ptr = (T*)static_data;
         ptr_size = 0;
         ptr_capacity = vec_static_size;
-        
+
         resize(n);
     }
 
@@ -1207,7 +1235,7 @@ struct jo_vector {
         resize(0);
     }
 
-    // copy 
+    // copy
     jo_vector(const jo_vector &other) {
         ptr = (T*)static_data;
         ptr_size = 0;
@@ -1222,7 +1250,7 @@ struct jo_vector {
         }
     }
 
-    // move 
+    // move
     jo_vector(jo_vector &&other) {
         if(other.ptr == (T*)other.static_data) {
             ptr = (T*)static_data;
@@ -1321,7 +1349,7 @@ struct jo_vector {
                 }
             }
         }
-        
+
         if ( n == 0 )
         {
           if(ptr != (T*)static_data) free( ptr );
@@ -1385,7 +1413,7 @@ struct jo_vector {
         insert(where, what_begin, (size_t)(what_end - what_begin));
     }
 
-    void push_back(const T &val) { 
+    void push_back(const T &val) {
         size_t n = ptr_size + 1;
         if(n > ptr_capacity) {
             size_t new_capacity = n + n/2; // grow by 50%
@@ -1399,12 +1427,12 @@ struct jo_vector {
             ptr = newptr;
             ptr_capacity = new_capacity;
         }
-        
+
         new(ptr+ptr_size) T(val);
         ptr_size = n;
     }
 
-    void emplace_back(T &&val) { 
+    void emplace_back(T &&val) {
         size_t n = ptr_size + 1;
         if(n > ptr_capacity) {
             size_t new_capacity = n + n/2; // grow by 50%
@@ -1418,7 +1446,7 @@ struct jo_vector {
             ptr = newptr;
             ptr_capacity = new_capacity;
         }
-        
+
         new(ptr+ptr_size) T(std::move(val));
         ptr_size = n;
     }
@@ -1457,7 +1485,7 @@ struct jo_vector {
             ptr_capacity = n;
         }
     }
-    
+
 };
 
 struct jo_semaphore {
@@ -1911,11 +1939,11 @@ void jo_stable_sort(T *array, int size, F cmp) {
     jo_stable_sort(array, size, 0, size, cmp);
 }
 
-template<typename T> 
+template<typename T>
 struct jo_shared_ptr {
     T* ptr;
     std::atomic<int> *ref_count;
-    
+
     jo_shared_ptr() : ptr(nullptr), ref_count(nullptr) {}
     jo_shared_ptr(T* Ptr) : ptr(Ptr), ref_count(Ptr ? new std::atomic<int>(1) : nullptr) {}
     jo_shared_ptr(const jo_shared_ptr& other) : ptr(other.ptr), ref_count(other.ref_count) {
@@ -1925,7 +1953,7 @@ struct jo_shared_ptr {
         other.ptr = nullptr;
         other.ref_count = nullptr;
     }
-    
+
     jo_shared_ptr& operator=(const jo_shared_ptr& other) {
         if (this != &other) {
 #if defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86))
@@ -1942,7 +1970,7 @@ struct jo_shared_ptr {
         }
         return *this;
     }
-    
+
     jo_shared_ptr& operator=(jo_shared_ptr&& other) {
         if (this != &other) {
             if(ref_count) {
@@ -1958,7 +1986,7 @@ struct jo_shared_ptr {
         }
         return *this;
     }
-    
+
     ~jo_shared_ptr() {
         if(ref_count && ref_count->fetch_sub(1, std::memory_order_acq_rel) == 1) {
             delete ptr;
@@ -1979,13 +2007,13 @@ struct jo_shared_ptr {
     bool operator!() const { return ptr == nullptr; }
     operator bool() const { return ptr != nullptr; }
 
-    template<typename U> jo_shared_ptr<U> &cast() { 
+    template<typename U> jo_shared_ptr<U> &cast() {
         static_assert(std::is_base_of<T, U>::value || std::is_base_of<U, T>::value, "type parameter of this class must derive from T or U");
-        return (jo_shared_ptr<U>&)(*this); 
+        return (jo_shared_ptr<U>&)(*this);
     }
-    template<typename U> const jo_shared_ptr<U> &cast() const { 
+    template<typename U> const jo_shared_ptr<U> &cast() const {
         static_assert(std::is_base_of<T, U>::value || std::is_base_of<U, T>::value, "type parameter of this class must derive from T or U");
-        return (const jo_shared_ptr<U>&)(*this); 
+        return (const jo_shared_ptr<U>&)(*this);
     }
 };
 
@@ -2019,10 +2047,10 @@ size_t jo_hash_value(const char *value) {
         unsigned dw1 = *(unsigned *)p;
         if ( DWORD_HAS_ZERO_BYTE(dw1) )
             break;
-        
+
         p += 4;
         hash32 = hash32 ^ jo_lrotl(dw1,5);
-        
+
         unsigned dw2 = *(unsigned *)p;
         if ( DWORD_HAS_ZERO_BYTE(dw2) )
         {
@@ -2030,18 +2058,18 @@ size_t jo_hash_value(const char *value) {
             hash32 *= PRIME;
             break;
         }
-        
+
         p += 4;
-            
-        hash32 = (hash32 ^ dw2) * PRIME;        
+
+        hash32 = (hash32 ^ dw2) * PRIME;
     }
-    
+
     while( *p )
     {
         hash32 = (hash32 ^ *p) * PRIME;
         p++;
     }
-    
+
     return hash32;
 #elif 1
     // FNV1 https://cbloomrants.blogspot.com/2010/11/11-29-10-useless-hash-test.html
@@ -2148,7 +2176,7 @@ struct jo_hash_map {
             }
             index = (index + 1) % vec.size();
             e = vec[index];
-        } 
+        }
         vec[index] = entry_t(key, value, true);
         ++length;
         return vec[index];
@@ -2169,7 +2197,7 @@ struct jo_hash_map {
             }
             index = (index + 1) % vec.size();
             e = vec[index];
-        } 
+        }
         vec[index] = entry_t(key, value, true);
         ++length;
         return vec[index];
@@ -2235,7 +2263,7 @@ struct jo_hash_map {
         }
         return entry_t();
     }
-     
+
     // contains using lambda
     template<typename F>
     bool contains(const K &key, const F &f) {
@@ -2251,7 +2279,7 @@ struct jo_hash_map {
             }
             index = (index + 1) % vec.size();
             e = vec[index];
-        } 
+        }
         // make a new entry
         return assoc(key, V()).second;
     }
@@ -2266,7 +2294,7 @@ struct jo_hash_map {
             }
             index = (index + 1) % vec.size();
             e = vec[index];
-        } 
+        }
         // make a new entry
         return assoc(key, V()).second;
     }
@@ -2277,4 +2305,3 @@ struct jo_hash_map {
 #endif
 
 #endif // JO_STDCPP
-

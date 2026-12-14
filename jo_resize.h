@@ -92,6 +92,8 @@ static inline void* jo_resize_alloc(size_t size, size_t align) {
     void *result = 0;
 #ifdef _MSC_VER 
     result = _aligned_malloc(size, align);
+#elif defined(__MINGW32__)
+    result = _aligned_malloc(size, align);
 #else 
     posix_memalign(&result, align, size);
 #endif
@@ -101,6 +103,8 @@ static inline void* jo_resize_alloc(size_t size, size_t align) {
 static inline void jo_resize_free(void *ptr) {
     if(ptr) {
 #ifdef _MSC_VER 
+        _aligned_free(ptr);
+#elif defined(__MINGW32__)
         _aligned_free(ptr);
 #else 
         free(ptr);
