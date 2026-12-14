@@ -1,4 +1,6 @@
 jo
+*.d
+*.o
 *.obj
 *.exe
 *.pdb

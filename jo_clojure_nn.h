@@ -1115,7 +1115,7 @@ static node_idx_t native_nn_leaky_relu(env_ptr_t env, list_ptr_t args) {
 // GELU activation function (Gaussian Error Linear Unit)
 // Arguments: (x)
 static node_idx_t native_nn_gelu(env_ptr_t env, list_ptr_t args) {
-    const double M_PI = 3.14159265358979323846;
+    const double _M_PI = 3.14159265358979323846;
     node_idx_t x_idx = args->first_value();
     node_t *x = get_node(x_idx);
 
@@ -1123,7 +1123,7 @@ static node_idx_t native_nn_gelu(env_ptr_t env, list_ptr_t args) {
         double val = x->as_float();
         // Approximation: 0.5 * x * (1 + tanh(sqrt(2/pi) * (x + 0.044715 * x^3)))
         double x3 = val * val * val;
-        double inner = sqrt(2.0/M_PI) * (val + 0.044715 * x3);
+        double inner = sqrt(2.0/_M_PI) * (val + 0.044715 * x3);
         return new_node_float(0.5 * val * (1.0 + tanh(inner)));
     }
     else if (x->is_matrix()) {
@@ -1134,7 +1134,7 @@ static node_idx_t native_nn_gelu(env_ptr_t env, list_ptr_t args) {
             for (int j = 0; j < matrix->height; j++) {
                 double val = get_node_float(matrix->get(i, j));
                 double x3 = val * val * val;
-                double inner = sqrt(2.0/M_PI) * (val + 0.044715 * x3);
+                double inner = sqrt(2.0/_M_PI) * (val + 0.044715 * x3);
                 result->set(i, j, new_node_float(0.5 * val * (1.0 + tanh(inner))));
             }
         }
@@ -1148,7 +1148,7 @@ static node_idx_t native_nn_gelu(env_ptr_t env, list_ptr_t args) {
         for (size_t i = 0; i < vec->size(); i++) {
             double val = get_node_float(vec->nth(i));
             double x3 = val * val * val;
-            double inner = sqrt(2.0/M_PI) * (val + 0.044715 * x3);
+            double inner = sqrt(2.0/_M_PI) * (val + 0.044715 * x3);
             result->push_back_inplace(new_node_float(0.5 * val * (1.0 + tanh(inner))));
         }
 
