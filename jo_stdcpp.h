@@ -486,7 +486,7 @@ static FILE *jo_fmemopen(void *buf, size_t size, const char *mode) {
     if (!GetTempPathA(sizeof(tp), tp) || !GetTempFileNameA(tp, tfname, 0, fn)) {
         return NULL;
     }
-    retner = _sopen_s(pfd, fn, _O_CREAT | _O_SHORT_LIVED | _O_TEMPORARY | _O_RDWR | _O_BINARY | _O_NOINHERIT, _SH_DENYRW, _S_IREAD | _S_IWRITE);
+    retner = _sopen_s(pfd, fn, _O_CREAT | _O_SHORT_LIVED | _O_TEMPORARY | _O_RDWR | _O_BINARY | _O_NOINHERIT, /* _SH_DENYRW */ 0x0010, _S_IREAD | _S_IWRITE);
     if (retner != 0 || fd == -1) {
         return NULL;
     }

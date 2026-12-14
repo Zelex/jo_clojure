@@ -15,8 +15,10 @@ target_include_directories(jclj PRIVATE ext)
 
 if(MSYS)
     set(IS_UNIX 1)
+    set(IS_MSYS 1)
 elseif(MINGW)
     set(IS_UNIX 1)
+    set(IS_MSYS 1)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "MSYS")
     set(IS_UNIX 1)
 elseif(WIN32)
@@ -32,6 +34,11 @@ if(IS_UNIX)
     target_compile_definitions(jclj PRIVATE -DNO_MYSQL -DNO_SOKOL -DNO_NFD)
     target_compile_options(jclj PRIVATE -O3 -fexceptions)
     target_link_libraries(jclj PRIVATE pthread)
+
+    if(IS_UNIX)
+    	target_link_libraries(jclj PRIVATE wsock32)
+    	target_link_libraries(jclj PRIVATE ws2_32.lib)
+    endif()
 
 elseif(IS_WIN)
     # cl /O2 /Zi /Iext /DNO_MYSQL jo_clojure.cpp imgui/imgui.cpp imgui/imgui_widgets.cpp imgui/imgui_draw.cpp imgui/imgui_tables.cpp imgui/imgui_demo.cpp /EHsc- /D_CRT_SECURE_NO_WARNINGS OLE32.LIB 
